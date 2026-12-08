@@ -3,14 +3,16 @@ package com.swe401.safeready.data
 import com.swe401.safeready.R
 
 /**
- * All lesson, exercise and checklist content used by the app.
+ * Starting content that DatabaseHelper copies into the SQLite database the first time the app runs.
+ * After that, lessons, questions and Go-Bag items are read from the database, so an admin can change them.
  * Safety actions are based on the FEMA Ready.gov "Be a Hero" youth curriculum (grades 9-12).
  */
 object ContentRepository {
 
-    val categories: List<DisasterCategory> = listOf(
+    val seedLessons: List<DisasterCategory> = listOf(
         DisasterCategory(
-            id = "flood",
+            id = 0L,
+            code = "flood",
             name = "Flood",
             emoji = "🌧️",
             colorRes = R.color.cat_flood,
@@ -72,7 +74,8 @@ object ContentRepository {
             )
         ),
         DisasterCategory(
-            id = "fire",
+            id = 0L,
+            code = "fire",
             name = "Fire",
             emoji = "🔥",
             colorRes = R.color.cat_fire,
@@ -134,7 +137,8 @@ object ContentRepository {
             )
         ),
         DisasterCategory(
-            id = "earthquake",
+            id = 0L,
+            code = "earthquake",
             name = "Earthquake",
             emoji = "🌍",
             colorRes = R.color.cat_earthquake,
@@ -196,7 +200,8 @@ object ContentRepository {
             )
         ),
         DisasterCategory(
-            id = "landslide",
+            id = 0L,
+            code = "landslide",
             name = "Landslide",
             emoji = "⛰️",
             colorRes = R.color.cat_landslide,
@@ -258,7 +263,8 @@ object ContentRepository {
             )
         ),
         DisasterCategory(
-            id = "tsunami",
+            id = 0L,
+            code = "tsunami",
             name = "Tsunami",
             emoji = "🌊",
             colorRes = R.color.cat_tsunami,
@@ -320,7 +326,8 @@ object ContentRepository {
             )
         ),
         DisasterCategory(
-            id = "storm",
+            id = 0L,
+            code = "storm",
             name = "Thunderstorm",
             emoji = "⛈️",
             colorRes = R.color.cat_storm,
@@ -383,7 +390,7 @@ object ContentRepository {
         )
     )
 
-    val kitItems: List<KitItem> = listOf(
+    val seedKitItems: List<KitItem> = listOf(
         KitItem("water", "Drinking water", "At least 1 bottle per person for each day"),
         KitItem("food", "Non-perishable food", "Biscuits, canned food, energy bars"),
         KitItem("torch", "Torch with spare batteries", "Avoid candles during disasters"),
@@ -408,6 +415,4 @@ object ContentRepository {
         "Text, don't call, after a disaster to keep lines free.",
         "In Malaysia, call 999 for police, ambulance and fire emergencies."
     )
-
-    fun getCategory(id: String?): DisasterCategory? = categories.find { it.id == id }
 }

@@ -14,8 +14,8 @@ import com.swe401.safeready.data.ProgressStore
 import com.swe401.safeready.ui.Motion
 
 class CategoryAdapter(
-    private val categories: List<DisasterCategory>,
-    private val store: ProgressStore,
+    private var categories: List<DisasterCategory>,
+    private var store: ProgressStore,
     private val onClick: (DisasterCategory) -> Unit
 ) : RecyclerView.Adapter<CategoryAdapter.ViewHolder>() {
 
@@ -52,14 +52,22 @@ class CategoryAdapter(
         }
         holder.status.setTextColor(color)
         holder.stars.text = starsFor(best)
+        if (category.questions.isEmpty() && best < 0) {
+            holder.status.text = if (learned) "Lesson learned · No exercise yet" else "New lesson"
+        }
         holder.itemView.contentDescription = "${category.name}. ${holder.status.text}"
         holder.itemView.setOnClickListener { onClick(category) }
     }
 
     override fun getItemCount(): Int = categories.size
 
+    /** Shows lessons and scores freshly loaded from the database. */
     @SuppressLint("NotifyDataSetChanged")
-    fun refresh() = notifyDataSetChanged()
+    fun update(newCategories: List<DisasterCategory>, newStore: ProgressStore) {
+        categories = newCategories
+        store = newStore
+        notifyDataSetChanged()
+    }
 
     companion object {
         /** 1 to 3 stars based on the score, empty if not attempted. */

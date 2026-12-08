@@ -3,7 +3,7 @@ package com.swe401.safeready.data
 import kotlin.math.roundToInt
 
 /**
- * Pure scoring rules for the preparedness score.
+ * Scoring rules for the preparedness score.
  * Kept free of Android classes so the rules stay separate from the screens.
  */
 object ScoreCalculator {

@@ -1,0 +1,15 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+    <!-- General lesson picture: a safety shield with a tick, used for lessons added by an admin -->
+    <path android:fillColor="#0B5D7A" android:pathData="M0,0h320v180h-320z" />
+    <path android:fillColor="#08445A" android:pathData="M0,150h320v30h-320z" />
+    <path android:fillColor="#CDEBF5" android:pathData="M160,25l55,20v40c0,35 -25,58 -55,70c-30,-12 -55,-35 -55,-70v-40z" />
+    <path android:fillColor="#F59E0B" android:pathData="M160,38l43,16v32c0,27 -19,46 -43,56c-24,-10 -43,-29 -43,-56v-32z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M137,88l9,-9l11,11l25,-25l9,9l-34,34z" />
+    <path android:fillColor="#CDEBF5" android:pathData="M40,60a6,6 0,1 1,0.1 0z" />
+    <path android:fillColor="#CDEBF5" android:pathData="M270,45a5,5 0,1 1,0.1 0z" />
+    <path android:fillColor="#CDEBF5" android:pathData="M285,110a4,4 0,1 1,0.1 0z" />
+</vector>

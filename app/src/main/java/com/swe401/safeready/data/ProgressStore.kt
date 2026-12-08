@@ -1,88 +1,93 @@
 package com.swe401.safeready.data
 
 import android.content.Context
-import android.content.SharedPreferences
 
 /**
- * Saves the profile and learning progress on the device using SharedPreferences,
+ * Learning progress of the logged-in user. Reads and writes the SQLite database through DatabaseHelper
  * and calculates the preparedness score and badges from it.
+ * (Assignment I kept this in SharedPreferences; the Final Project moved it into the database so
+ * every account has its own progress.)
  */
 class ProgressStore(context: Context) {
 
-    private val prefs: SharedPreferences =
-        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val db = DatabaseHelper.getInstance(context)
+    val userId: Long = Session(context).userId
+
+    /** The logged-in account, or null if nobody is logged in. */
+    var user: User? = db.getUser(userId)
+        private set
+
+    /** All lessons from the database, with their official questions. */
+    val lessons: List<DisasterCategory> by lazy { db.getAllLessons() }
+
+    /** All Go-Bag checklist items from the database. */
+    val kitItems: List<KitItem> by lazy { db.getKitItems() }
+
+    private var progress: Map<Long, LessonProgress> = db.getProgress(userId)
+    private var packedItems: Set<String> = db.getPackedItemIds(userId)
 
     // ---------- Profile ----------
 
-    var name: String
-        get() = prefs.getString(KEY_NAME, "") ?: ""
-        set(value) = prefs.edit().putString(KEY_NAME, value).apply()
+    val name: String get() = user?.name.orEmpty()
+    val school: String get() = user?.school.orEmpty()
+    val form: String get() = user?.classLevel.orEmpty()
+    val avatar: String get() = user?.avatar ?: DEFAULT_AVATAR
 
-    var school: String
-        get() = prefs.getString(KEY_SCHOOL, "") ?: ""
-        set(value) = prefs.edit().putString(KEY_SCHOOL, value).apply()
+    /** True once the user has filled in the profile screen after signing up. */
+    fun hasProfile(): Boolean = school.isNotBlank()
 
-    var form: String
-        get() = prefs.getString(KEY_FORM, "") ?: ""
-        set(value) = prefs.edit().putString(KEY_FORM, value).apply()
-
-    var avatar: String
-        get() = prefs.getString(KEY_AVATAR, DEFAULT_AVATAR) ?: DEFAULT_AVATAR
-        set(value) = prefs.edit().putString(KEY_AVATAR, value).apply()
-
-    fun hasProfile(): Boolean = name.isNotBlank()
+    fun updateProfile(name: String, school: String, form: String, avatar: String): Boolean {
+        val saved = db.updateProfile(userId, name, school, form, avatar)
+        user = db.getUser(userId)
+        return saved
+    }
 
     // ---------- Exercise scores ----------
 
-    /** Best exercise score for a category as a percentage, or -1 if never attempted. */
-    fun bestScore(categoryId: String): Int = prefs.getInt(KEY_SCORE + categoryId, -1)
+    /** Best exercise score for a lesson as a percentage, or -1 if never attempted. */
+    fun bestScore(lessonId: Long): Int = progress[lessonId]?.bestScore ?: -1
 
     /** Saves a new score and keeps only the best one. Returns true if it is a new best. */
-    fun saveScore(categoryId: String, percent: Int): Boolean {
-        if (percent > bestScore(categoryId)) {
-            prefs.edit().putInt(KEY_SCORE + categoryId, percent).apply()
-            return true
-        }
-        return false
+    fun saveScore(lessonId: Long, percent: Int): Boolean {
+        val isBest = db.saveScore(userId, lessonId, percent)
+        progress = db.getProgress(userId)
+        return isBest
     }
 
     // ---------- Lessons ----------
 
-    fun isLessonComplete(categoryId: String): Boolean =
-        prefs.getBoolean(KEY_LESSON + categoryId, false)
+    fun isLessonComplete(lessonId: Long): Boolean = progress[lessonId]?.lessonDone ?: false
 
-    fun setLessonComplete(categoryId: String) {
-        prefs.edit().putBoolean(KEY_LESSON + categoryId, true).apply()
+    fun setLessonComplete(lessonId: Long) {
+        db.setLessonDone(userId, lessonId)
+        progress = db.getProgress(userId)
     }
 
     // ---------- Go-Bag checklist ----------
 
-    fun checkedKitItems(): Set<String> =
-        prefs.getStringSet(KEY_KIT, emptySet())?.toSet() ?: emptySet()
+    fun checkedKitItems(): Set<String> = packedItems
 
     fun setKitItemChecked(itemId: String, checked: Boolean) {
-        val items = checkedKitItems().toMutableSet()
-        if (checked) items.add(itemId) else items.remove(itemId)
-        prefs.edit().putStringSet(KEY_KIT, items).apply()
+        db.setItemPacked(userId, itemId, checked)
+        packedItems = db.getPackedItemIds(userId)
     }
 
     // ---------- Score analysis ----------
 
+    /** Lessons that have an exercise (a lesson added by an admin may not have questions yet). */
+    fun lessonsWithExercise(): List<DisasterCategory> = lessons.filter { it.questions.isNotEmpty() }
+
     /** Average of the best exercise scores (unattempted counts as 0). */
     fun quizComponent(): Int =
-        ScoreCalculator.quizComponent(ContentRepository.categories.map { bestScore(it.id) })
+        ScoreCalculator.quizComponent(lessonsWithExercise().map { bestScore(it.id) })
 
     /** Percentage of lessons marked as learned. */
-    fun lessonComponent(): Int {
-        val categories = ContentRepository.categories
-        return ScoreCalculator.lessonComponent(
-            categories.count { isLessonComplete(it.id) }, categories.size
-        )
-    }
+    fun lessonComponent(): Int =
+        ScoreCalculator.lessonComponent(lessons.count { isLessonComplete(it.id) }, lessons.size)
 
     /** Percentage of Go-Bag items packed. */
     fun kitComponent(): Int =
-        ScoreCalculator.kitComponent(checkedKitItems(), ContentRepository.kitItems.map { it.id })
+        ScoreCalculator.kitComponent(checkedKitItems(), kitItems.map { it.id })
 
     /** Preparedness score out of 100: 60% exercises, 20% lessons, 20% Go-Bag. */
     fun preparednessScore(): Int =
@@ -91,22 +96,21 @@ class ProgressStore(context: Context) {
     // ---------- Badges ----------
 
     fun badges(): List<Badge> {
-        val categories = ContentRepository.categories
         val list = mutableListOf<Badge>()
 
         list.add(
             Badge(
                 "first_lesson", "📘", "First Steps",
                 "Learn your first lesson",
-                categories.any { isLessonComplete(it.id) }
+                lessons.any { isLessonComplete(it.id) }
             )
         )
-        for (category in categories) {
+        for (lesson in lessonsWithExercise()) {
             list.add(
                 Badge(
-                    "master_" + category.id, category.emoji, category.badgeTitle,
-                    "Score 80% or more in the ${category.name} exercise",
-                    bestScore(category.id) >= MASTERY_SCORE
+                    "master_" + lesson.code, lesson.emoji, lesson.badgeTitle,
+                    "Score 80% or more in the ${lesson.name} exercise",
+                    bestScore(lesson.id) >= MASTERY_SCORE
                 )
             )
         }
@@ -114,14 +118,14 @@ class ProgressStore(context: Context) {
             Badge(
                 "perfect", "💯", "Perfect Score",
                 "Get 100% in any exercise",
-                categories.any { bestScore(it.id) == 100 }
+                lessons.any { bestScore(it.id) == 100 }
             )
         )
         list.add(
             Badge(
                 "bookworm", "📚", "Knowledge Seeker",
                 "Learn every lesson",
-                lessonComponent() == 100
+                lessons.isNotEmpty() && lessonComponent() == 100
             )
         )
         list.add(
@@ -145,27 +149,14 @@ class ProgressStore(context: Context) {
 
     fun isSafetyChampion(): Boolean = preparednessScore() >= CHAMPION_SCORE
 
-    /** Clears learning progress but keeps the profile. */
+    /** Clears learning progress but keeps the account and profile. */
     fun resetProgress() {
-        val editor = prefs.edit()
-        for (category in ContentRepository.categories) {
-            editor.remove(KEY_SCORE + category.id)
-            editor.remove(KEY_LESSON + category.id)
-        }
-        editor.remove(KEY_KIT)
-        editor.apply()
+        db.resetProgress(userId)
+        progress = db.getProgress(userId)
+        packedItems = db.getPackedItemIds(userId)
     }
 
     companion object {
-        private const val PREFS_NAME = "safeready_prefs"
-        private const val KEY_NAME = "profile_name"
-        private const val KEY_SCHOOL = "profile_school"
-        private const val KEY_FORM = "profile_form"
-        private const val KEY_AVATAR = "profile_avatar"
-        private const val KEY_SCORE = "score_"
-        private const val KEY_LESSON = "lesson_"
-        private const val KEY_KIT = "kit_items"
-
         const val DEFAULT_AVATAR = "🧑‍🎓"
         const val MASTERY_SCORE = 80
         const val CHAMPION_SCORE = 80

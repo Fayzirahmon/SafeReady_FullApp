@@ -9,6 +9,10 @@
         android:icon="@drawable/ic_list"
         android:title="@string/nav_categories" />
     <item
+        android:id="@+id/nav_practice"
+        android:icon="@drawable/ic_quiz"
+        android:title="@string/nav_practice" />
+    <item
         android:id="@+id/nav_progress"
         android:icon="@drawable/ic_chart"
         android:title="@string/nav_progress" />

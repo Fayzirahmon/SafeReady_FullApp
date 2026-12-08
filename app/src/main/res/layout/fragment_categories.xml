@@ -21,6 +21,15 @@
         android:text="@string/categories_subtitle"
         style="@style/BodyText" />
 
+    <TextView
+        android:id="@+id/categoryCount"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="6dp"
+        android:textColor="@color/primary"
+        android:textStyle="bold" />
+
     <androidx.recyclerview.widget.RecyclerView
         android:layoutAnimation="@anim/layout_stagger"
         android:id="@+id/categoryList"

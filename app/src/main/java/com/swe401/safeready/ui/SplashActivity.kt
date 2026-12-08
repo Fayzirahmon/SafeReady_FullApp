@@ -7,7 +7,8 @@ import android.os.Handler
 import android.os.Looper
 import androidx.appcompat.app.AppCompatActivity
 import com.swe401.safeready.R
-import com.swe401.safeready.data.ProgressStore
+import com.swe401.safeready.data.DatabaseHelper
+import com.swe401.safeready.data.Session
 
 @SuppressLint("CustomSplashScreen")
 class SplashActivity : AppCompatActivity() {
@@ -28,14 +29,18 @@ class SplashActivity : AppCompatActivity() {
     }
 
     private fun openNextScreen() {
-        // Explicit intent: first-time users create a profile, others go to the main screen
-        val store = ProgressStore(this)
-        val intent = if (store.hasProfile()) {
-            Intent(this, MainActivity::class.java)
+        // Opening the database here creates the tables and first-run data if needed
+        val db = DatabaseHelper.getInstance(this)
+        val session = Session(this)
+        val user = if (session.isLoggedIn) db.getUser(session.userId) else null
+
+        // Explicit intent: logged-in users go to their home screen (by role), others to Login
+        if (user != null) {
+            startActivity(AuthRouter.homeIntent(this, user))
         } else {
-            Intent(this, ProfileActivity::class.java).putExtra(ProfileActivity.EXTRA_FIRST_RUN, true)
+            session.logout()
+            startActivity(Intent(this, LoginActivity::class.java))
         }
-        startActivity(intent)
         overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
         finish() // so Back does not return to the splash screen
     }

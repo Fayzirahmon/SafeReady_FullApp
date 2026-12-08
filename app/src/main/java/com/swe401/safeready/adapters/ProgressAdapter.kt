@@ -14,8 +14,8 @@ import com.swe401.safeready.data.DisasterCategory
 import com.swe401.safeready.data.ProgressStore
 
 class ProgressAdapter(
-    private val categories: List<DisasterCategory>,
-    private val store: ProgressStore
+    private var categories: List<DisasterCategory>,
+    private var store: ProgressStore
 ) : RecyclerView.Adapter<ProgressAdapter.ViewHolder>() {
 
     class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
@@ -46,6 +46,11 @@ class ProgressAdapter(
 
     override fun getItemCount(): Int = categories.size
 
+    /** Shows lessons and scores freshly loaded from the database. */
     @SuppressLint("NotifyDataSetChanged")
-    fun refresh() = notifyDataSetChanged()
+    fun update(newCategories: List<DisasterCategory>, newStore: ProgressStore) {
+        categories = newCategories
+        store = newStore
+        notifyDataSetChanged()
+    }
 }

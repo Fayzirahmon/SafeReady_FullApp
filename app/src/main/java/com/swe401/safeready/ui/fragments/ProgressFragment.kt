@@ -11,7 +11,7 @@ import com.google.android.material.progressindicator.CircularProgressIndicator
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.swe401.safeready.R
 import com.swe401.safeready.adapters.ProgressAdapter
-import com.swe401.safeready.data.ContentRepository
+import com.swe401.safeready.data.LessonStyle
 import com.swe401.safeready.data.ProgressStore
 import com.swe401.safeready.ui.BarChartView
 import com.swe401.safeready.ui.Motion
@@ -23,7 +23,8 @@ class ProgressFragment : Fragment(R.layout.fragment_progress) {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        adapter = ProgressAdapter(ContentRepository.categories, ProgressStore(requireContext()))
+        val store = ProgressStore(requireContext())
+        adapter = ProgressAdapter(store.lessonsWithExercise(), store)
         val list = view.findViewById<RecyclerView>(R.id.progressList)
         list.layoutManager = LinearLayoutManager(requireContext())
         list.adapter = adapter
@@ -44,22 +45,15 @@ class ProgressFragment : Fragment(R.layout.fragment_progress) {
         setRow(view, R.id.kitValue, R.id.kitBar, store.kitComponent())
 
         // Bar chart of the best exercise score per disaster
-        val categories = ContentRepository.categories
+        val categories = store.lessonsWithExercise()
         view.findViewById<BarChartView>(R.id.barChart).setData(
-            categories.map { shortLabel(it.id, it.name) },
+            categories.map { LessonStyle.shortLabel(it.code, it.name) },
             categories.map { store.bestScore(it.id).coerceAtLeast(0) },
             categories.map { ContextCompat.getColor(requireContext(), it.colorRes) }
         )
 
-        adapter.refresh()
+        adapter.update(categories, store)
         view.findViewById<TextView>(R.id.adviceText).text = buildAdvice(store)
-    }
-
-    private fun shortLabel(id: String, name: String): String = when (id) {
-        "earthquake" -> "Quake"
-        "landslide" -> "Slide"
-        "storm" -> "Storm"
-        else -> name
     }
 
     private fun setRow(root: View, valueId: Int, barId: Int, value: Int) {
@@ -69,10 +63,11 @@ class ProgressFragment : Fragment(R.layout.fragment_progress) {
 
     /** Simple analysis that points the student to their weakest area. */
     private fun buildAdvice(store: ProgressStore): String {
-        val categories = ContentRepository.categories
+        val categories = store.lessonsWithExercise()
+        if (categories.isEmpty()) return "No exercises yet. Check back after your teacher adds lessons."
         val notTried = categories.filter { store.bestScore(it.id) < 0 }
         val weakest = categories.filter { store.bestScore(it.id) >= 0 }.minByOrNull { store.bestScore(it.id) }
-        val notLearned = categories.filter { !store.isLessonComplete(it.id) }
+        val notLearned = store.lessons.filter { !store.isLessonComplete(it.id) }
 
         return when {
             notTried.size == categories.size ->

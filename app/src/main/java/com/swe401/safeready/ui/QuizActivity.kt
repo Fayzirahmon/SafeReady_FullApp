@@ -5,6 +5,7 @@ import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.View
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -14,13 +15,20 @@ import com.google.android.material.card.MaterialCardView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.swe401.safeready.R
-import com.swe401.safeready.data.ContentRepository
-import com.swe401.safeready.data.DisasterCategory
+import com.swe401.safeready.data.DatabaseHelper
+import com.swe401.safeready.data.Question
+import com.swe401.safeready.data.Session
 
-/** Interactive safety exercise: scenario questions with instant feedback. */
+/**
+ * Interactive safety exercise with instant feedback. Two modes:
+ *  - lesson exercise: the official questions of one lesson (score is saved to the progress table)
+ *  - My Practice: the questions the user wrote themselves (score is shown but not saved)
+ */
 class QuizActivity : AppCompatActivity() {
 
-    private lateinit var category: DisasterCategory
+    private lateinit var questions: List<Question>
+    private var lessonId = -1L
+    private var practiceMode = false
     private lateinit var optionButtons: List<MaterialButton>
     private lateinit var questionText: TextView
     private lateinit var questionCounter: TextView
@@ -39,15 +47,33 @@ class QuizActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_quiz)
 
-        val found = ContentRepository.getCategory(intent.getStringExtra(EXTRA_CATEGORY_ID))
-        if (found == null) {
+        if (AuthRouter.requireUser(this, adminOnly = false) == null) return
+
+        // Load the questions from the database
+        val db = DatabaseHelper.getInstance(this)
+        practiceMode = intent.getBooleanExtra(EXTRA_PRACTICE, false)
+        val title: String
+        if (practiceMode) {
+            questions = db.getPracticeQuestions(Session(this).userId).map { it.question }.reversed()
+            title = getString(R.string.practice_quiz_title)
+        } else {
+            val lesson = db.getLesson(intent.getLongExtra(EXTRA_CATEGORY_ID, -1))
+            if (lesson == null) {
+                finish()
+                return
+            }
+            lessonId = lesson.id
+            questions = lesson.questions
+            title = "${lesson.name} exercise"
+        }
+        if (questions.isEmpty()) {
+            Toast.makeText(this, R.string.quiz_no_questions, Toast.LENGTH_SHORT).show()
             finish()
             return
         }
-        category = found
 
         setSupportActionBar(findViewById<MaterialToolbar>(R.id.toolbar))
-        supportActionBar?.title = "${category.name} exercise"
+        supportActionBar?.title = title
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
 
         questionText = findViewById(R.id.questionText)
@@ -64,7 +90,7 @@ class QuizActivity : AppCompatActivity() {
             findViewById(R.id.option3)
         )
 
-        progress.max = category.questions.size
+        progress.max = questions.size
         optionButtons.forEachIndexed { i, button ->
             Motion.springPress(button, 0.97f)
             button.setOnClickListener { onAnswer(i) }
@@ -88,9 +114,9 @@ class QuizActivity : AppCompatActivity() {
     }
 
     private fun showQuestion() {
-        val question = category.questions[index]
+        val question = questions[index]
         answered = false
-        questionCounter.text = "Question ${index + 1} of ${category.questions.size}"
+        questionCounter.text = "Question ${index + 1} of ${questions.size}"
         progress.setProgressCompat(index + 1, true)
         questionText.text = question.text
         // New question slides in from the right, options follow one by one
@@ -112,7 +138,7 @@ class QuizActivity : AppCompatActivity() {
         if (answered) return
         answered = true
         lastChoice = choice
-        val question = category.questions[index]
+        val question = questions[index]
         val correct = choice == question.correctIndex
         if (correct && countScore) correctCount++
 
@@ -153,22 +179,23 @@ class QuizActivity : AppCompatActivity() {
             }
         }
 
-        val isLast = index == category.questions.size - 1
+        val isLast = index == questions.size - 1
         nextButton.text = getString(if (isLast) R.string.quiz_finish else R.string.quiz_next)
         nextButton.visibility = View.VISIBLE
         Motion.staggerIn(listOf(nextButton), 120)
     }
 
     private fun nextQuestion() {
-        if (index < category.questions.size - 1) {
+        if (index < questions.size - 1) {
             index++
             showQuestion()
         } else {
             // Explicit intent with the result data
             val intent = Intent(this, ResultActivity::class.java)
-                .putExtra(ResultActivity.EXTRA_CATEGORY_ID, category.id)
+                .putExtra(ResultActivity.EXTRA_CATEGORY_ID, lessonId)
+                .putExtra(ResultActivity.EXTRA_PRACTICE, practiceMode)
                 .putExtra(ResultActivity.EXTRA_CORRECT, correctCount)
-                .putExtra(ResultActivity.EXTRA_TOTAL, category.questions.size)
+                .putExtra(ResultActivity.EXTRA_TOTAL, questions.size)
             startActivity(intent)
             finish()
         }
@@ -197,6 +224,7 @@ class QuizActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_CATEGORY_ID = "extra_category_id"
+        const val EXTRA_PRACTICE = "extra_practice"
         private const val STATE_INDEX = "state_index"
         private const val STATE_CORRECT = "state_correct"
         private const val STATE_CHOICE = "state_choice"

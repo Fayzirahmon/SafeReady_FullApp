@@ -30,6 +30,7 @@ class ProfileActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_profile)
 
+        if (AuthRouter.requireUser(this, adminOnly = false) == null) return
         store = ProgressStore(this)
         firstRun = intent.getBooleanExtra(EXTRA_FIRST_RUN, false)
 
@@ -45,6 +46,9 @@ class ProfileActivity : AppCompatActivity() {
         val nameInput = findViewById<TextInputEditText>(R.id.nameInput)
         val schoolInput = findViewById<TextInputEditText>(R.id.schoolInput)
         val formSpinner = findViewById<Spinner>(R.id.formSpinner)
+        store.user?.let {
+            findViewById<TextView>(R.id.accountInfo).text = getString(R.string.profile_account_info, it.email, it.role.label)
+        }
 
         // Class level dropdown
         formSpinner.adapter =
@@ -64,10 +68,11 @@ class ProfileActivity : AppCompatActivity() {
             schoolLayout.error = if (school.isEmpty()) getString(R.string.error_school) else null
             if (name.isEmpty() || school.isEmpty()) return@setOnClickListener
 
-            store.name = name
-            store.school = school
-            store.form = formSpinner.selectedItem.toString()
-            store.avatar = selectedAvatar
+            // Update this user's row in the users table
+            if (!store.updateProfile(name, school, formSpinner.selectedItem.toString(), selectedAvatar)) {
+                Toast.makeText(this, R.string.save_failed, Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
             Toast.makeText(this, R.string.profile_saved, Toast.LENGTH_SHORT).show()
 
             if (firstRun) {

@@ -10,10 +10,9 @@ import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.swe401.safeready.R
 import com.swe401.safeready.adapters.KitAdapter
-import com.swe401.safeready.data.ContentRepository
 import com.swe401.safeready.data.ProgressStore
 
-/** Interactive Go-Bag checklist exercise. */
+/** Interactive Go-Bag checklist exercise. Packed items are saved per user in the user_kit_items table. */
 class KitChecklistActivity : AppCompatActivity() {
 
     private lateinit var store: ProgressStore
@@ -22,6 +21,7 @@ class KitChecklistActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (AuthRouter.requireUser(this, adminOnly = false) == null) return
         setContentView(R.layout.activity_kit)
         store = ProgressStore(this)
 
@@ -32,7 +32,7 @@ class KitChecklistActivity : AppCompatActivity() {
         countText = findViewById(R.id.kitCount)
         progress = findViewById(R.id.kitProgress)
 
-        val items = ContentRepository.kitItems
+        val items = store.kitItems
         val checked = store.checkedKitItems().toMutableSet()
         val list = findViewById<RecyclerView>(R.id.kitList)
         list.layoutManager = LinearLayoutManager(this)
@@ -47,8 +47,8 @@ class KitChecklistActivity : AppCompatActivity() {
     }
 
     private fun updateSummary(animate: Boolean) {
-        val total = ContentRepository.kitItems.size
-        val done = ContentRepository.kitItems.count { it.id in store.checkedKitItems() }
+        val total = store.kitItems.size
+        val done = store.kitItems.count { it.id in store.checkedKitItems() }
         countText.text = "$done of $total items packed"
         progress.setProgressCompat(store.kitComponent(), animate)
     }

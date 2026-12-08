@@ -14,11 +14,11 @@ import com.google.android.material.button.MaterialButton
 import com.swe401.safeready.R
 import com.swe401.safeready.adapters.TipAdapter
 import com.swe401.safeready.adapters.TipAdapter.TipItem
-import com.swe401.safeready.data.ContentRepository
+import com.swe401.safeready.data.DatabaseHelper
 import com.swe401.safeready.data.DisasterCategory
 import com.swe401.safeready.data.ProgressStore
 
-/** Lesson for one disaster: illustration, video, official guide and Before/During/After tips. */
+/** Lesson for one disaster (a row of the lessons table): illustration, video, official guide and Before/During/After tips. */
 class LessonActivity : AppCompatActivity() {
 
     private lateinit var store: ProgressStore
@@ -29,7 +29,8 @@ class LessonActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_lesson)
 
-        val found = ContentRepository.getCategory(intent.getStringExtra(EXTRA_CATEGORY_ID))
+        if (AuthRouter.requireUser(this, adminOnly = false) == null) return
+        val found = DatabaseHelper.getInstance(this).getLesson(intent.getLongExtra(EXTRA_CATEGORY_ID, -1))
         if (found == null) {
             finish()
             return
@@ -54,9 +55,11 @@ class LessonActivity : AppCompatActivity() {
 
         // Implicit intents: video and official guide open in other apps
         findViewById<MaterialButton>(R.id.videoButton).setOnClickListener {
-            ImplicitIntents.searchVideo(this, category.videoSearch)
+            ImplicitIntents.searchVideo(this, category.videoSearch.ifBlank { "${category.name} safety tips for students" })
         }
-        findViewById<MaterialButton>(R.id.guideButton).setOnClickListener {
+        val guideButton = findViewById<MaterialButton>(R.id.guideButton)
+        if (category.guideUrl.isBlank()) guideButton.visibility = android.view.View.GONE
+        guideButton.setOnClickListener {
             ImplicitIntents.openUrl(this, category.guideUrl)
         }
 
@@ -73,18 +76,31 @@ class LessonActivity : AppCompatActivity() {
         }
         updateCompleteButton()
 
-        // Explicit intent to the safety exercise
-        findViewById<MaterialButton>(R.id.quizButton).setOnClickListener {
+        // Explicit intent to the safety exercise (hidden if the admin has not added questions yet)
+        val quizButton = findViewById<MaterialButton>(R.id.quizButton)
+        if (category.questions.isEmpty()) {
+            quizButton.visibility = android.view.View.GONE
+            findViewById<TextView>(R.id.noExerciseText).visibility = android.view.View.VISIBLE
+        }
+        quizButton.setOnClickListener {
             val intent = Intent(this, QuizActivity::class.java)
                 .putExtra(QuizActivity.EXTRA_CATEGORY_ID, category.id)
             startActivity(intent)
+        }
+
+        // Explicit intent to the question form, with this lesson already chosen
+        findViewById<MaterialButton>(R.id.practiceButton).setOnClickListener {
+            startActivity(
+                Intent(this, QuestionFormActivity::class.java)
+                    .putExtra(QuestionFormActivity.EXTRA_LESSON_ID, category.id)
+            )
         }
     }
 
     override fun onPostCreate(savedInstanceState: Bundle?) {
         super.onPostCreate(savedInstanceState)
         if (!::category.isInitialized) return
-        listOf(R.id.videoButton, R.id.guideButton, R.id.completeButton, R.id.quizButton)
+        listOf(R.id.videoButton, R.id.guideButton, R.id.completeButton, R.id.quizButton, R.id.practiceButton)
             .forEach { Motion.springPress(findViewById(it)) }
         if (savedInstanceState == null) {
             Motion.staggerIn(listOf(findViewById(R.id.lessonSummary), findViewById(R.id.videoButton), findViewById(R.id.guideButton)), 150)

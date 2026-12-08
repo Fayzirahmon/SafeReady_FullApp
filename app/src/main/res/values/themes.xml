@@ -39,6 +39,12 @@
         <item name="titleTextColor">@color/white</item>
         <item name="subtitleTextColor">@color/header_text_secondary</item>
         <item name="navigationIconTint">@color/white</item>
+        <!-- White overflow (three-dot) icon on the teal toolbar -->
+        <item name="android:theme">@style/ThemeOverlay.SafeReady.Toolbar</item>
+    </style>
+
+    <style name="ThemeOverlay.SafeReady.Toolbar" parent="">
+        <item name="colorControlNormal">@color/white</item>
     </style>
 
     <style name="SectionTitle">

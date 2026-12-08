@@ -21,9 +21,43 @@
             </intent-filter>
         </activity>
 
+        <!-- Final Project: accounts -->
+        <activity
+            android:name=".ui.LoginActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".ui.SignupActivity"
+            android:exported="false"
+            android:parentActivityName=".ui.LoginActivity"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- User page -->
         <activity
             android:name=".ui.MainActivity"
             android:exported="false" />
+
+        <activity
+            android:name=".ui.QuestionFormActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- Admin page -->
+        <activity
+            android:name=".ui.admin.AdminActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ui.admin.LessonFormActivity"
+            android:exported="false"
+            android:parentActivityName=".ui.admin.AdminActivity"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".ui.admin.AdminQuestionsActivity"
+            android:exported="false"
+            android:parentActivityName=".ui.admin.AdminActivity" />
 
         <activity
             android:name=".ui.ProfileActivity"
