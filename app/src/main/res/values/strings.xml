@@ -95,7 +95,7 @@
     <string name="cancel">Cancel</string>
     <string name="ok">OK</string>
     <string name="about_title">About SafeReady</string>
-    <string name="about_message">SafeReady is a disaster preparedness e-learning app for high school students.\n\nSafety content is based on the FEMA Ready.gov youth preparedness curriculum. In an emergency always follow instructions from local authorities.\n\nSWE401 Programming Elective II assignment.</string>
+    <string name="about_message">SafeReady is a disaster preparedness e-learning app for high school students.\n\nSafety content is based on the FEMA Ready.gov youth preparedness curriculum. In an emergency always follow instructions from local authorities.</string>
     <string name="progress_reset_done">Progress reset</string>
     <string name="no_app_found">No app found to open this</string>
     <string name="share_app_text">I am learning how to stay safe in floods, fires and earthquakes with the SafeReady app. Be prepared too!</string>
