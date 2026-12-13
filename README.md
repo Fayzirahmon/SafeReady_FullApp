@@ -4,7 +4,7 @@
 
 SafeReady teaches students what to do before, during and after the hazards that matter in Malaysia: floods, fires, earthquakes, landslides, tsunamis and thunderstorms. Students learn from short illustrated lessons, practise with scenario-based exercises, write their own practice questions, pack a virtual Go-Bag, and watch a weighted preparedness score grow as they earn badges. Admins manage the users and the lessons from their own dashboard. Everything is stored on the phone in SQLite, so the app works offline, which matters when a flood takes the network down.
 
-**[⬇ Download the APK](../../releases/latest)** (Android 7.0 or newer)
+**[⬇ Download the APK](release/SafeReady.apk)** (Android 7.0 or newer) · **[▶ Watch the demo video](release/SafeReady-Demo.mp4)**
 
 <p align="center">
   <img src="docs/screenshots/login.png" width="200" alt="Login">
